@@ -346,13 +346,60 @@ if ($filterKategori > 0) {
     $tipe .= 'i';
 }
 
-$sql .= " ORDER BY a.id_alat DESC";
+// ==========================================
+// PAGINATION DATA ALAT
+// ==========================================
+
+// Hitung seluruh data sesuai pencarian dan filter kategori.
+$sqlHitung = preg_replace(
+    '/^\\s*SELECT\\s+.*?\\s+FROM\\s+alat\\s+a/s',
+    'SELECT COUNT(*) AS total FROM alat a',
+    $sql,
+    1
+);
+
+$stmtHitung = mysqli_prepare($conn, $sqlHitung);
+
+if (!empty($parameter)) {
+    mysqli_stmt_bind_param($stmtHitung, $tipe, ...$parameter);
+}
+
+mysqli_stmt_execute($stmtHitung);
+$hasilHitung = mysqli_stmt_get_result($stmtHitung);
+$dataHitung = mysqli_fetch_assoc($hasilHitung);
+$totalDataAlat = (int)($dataHitung['total'] ?? 0);
+mysqli_stmt_close($stmtHitung);
+
+// Maksimal 8 alat ditampilkan dalam satu halaman.
+$perHalaman = 8;
+$totalHalaman = max(1, (int)ceil($totalDataAlat / $perHalaman));
+
+$halamanAktif = max(1, (int)($_GET['halaman'] ?? 1));
+$halamanAktif = min($halamanAktif, $totalHalaman);
+
+$offset = ($halamanAktif - 1) * $perHalaman;
+
+// Simpan parameter pencarian dan kategori pada tautan pagination.
+$parameterUrl = $_GET;
+unset($parameterUrl['halaman']);
+$queryPagination = http_build_query($parameterUrl);
+
+// Ambil hanya data untuk halaman aktif.
+$sql .= " ORDER BY a.id_alat DESC LIMIT ? OFFSET ?";
 
 $stmtAlat = mysqli_prepare($conn, $sql);
 
-if (!empty($parameter)) {
-    mysqli_stmt_bind_param($stmtAlat, $tipe, ...$parameter);
-}
+$parameterHalaman = $parameter;
+$parameterHalaman[] = $perHalaman;
+$parameterHalaman[] = $offset;
+
+$tipeHalaman = $tipe . 'ii';
+
+mysqli_stmt_bind_param(
+    $stmtAlat,
+    $tipeHalaman,
+    ...$parameterHalaman
+);
 
 mysqli_stmt_execute($stmtAlat);
 $resultAlat = mysqli_stmt_get_result($stmtAlat);
@@ -718,6 +765,65 @@ $resultAlat = mysqli_stmt_get_result($stmtAlat);
             margin: 0 auto 10px;
         }
 
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            padding-top: 17px;
+            border-top: 1px solid #f0e9e1;
+        }
+
+        .pagination-info {
+            color: #a18b7a;
+            font-size: 11px;
+        }
+
+        .pagination-links {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-links a,
+        .pagination-links span {
+            min-width: 32px;
+            height: 32px;
+            padding: 0 9px;
+            border: 1px solid #e8ddd2;
+            border-radius: 7px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #76513c;
+            background: #fffdf9;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 700;
+            transition: .2s;
+        }
+
+        .pagination-links a:hover {
+            background: #f1e7dc;
+            border-color: #cdb9a6;
+        }
+
+        .pagination-links .active {
+            color: #fff;
+            background: #76513c;
+            border-color: #76513c;
+        }
+
+        .pagination-links .disabled {
+            color: #c5b8ac;
+            background: #f7f3ee;
+            cursor: not-allowed;
+        }
+
         @media(max-width: 1250px) {
             .content-grid {
                 grid-template-columns: 1fr;
@@ -957,7 +1063,7 @@ $resultAlat = mysqli_stmt_get_result($stmtAlat);
 
             <div class="table-heading">
                 <h3>Daftar Inventaris Alat</h3>
-                <span><?= mysqli_num_rows($resultAlat) ?> data ditemukan</span>
+                <span><?= number_format($totalDataAlat, 0, ',', '.') ?> data ditemukan</span>
             </div>
 
             <form method="GET" class="search-form">
@@ -1107,6 +1213,84 @@ $resultAlat = mysqli_stmt_get_result($stmtAlat);
 
                 </table>
             </div>
+
+            <?php if ($totalDataAlat > 0): ?>
+                <div class="pagination">
+
+                    <div class="pagination-info">
+                        Menampilkan
+                        <?= number_format($offset + 1, 0, ',', '.') ?>
+                        -
+                        <?= number_format(min($offset + $perHalaman, $totalDataAlat), 0, ',', '.') ?>
+                        dari
+                        <?= number_format($totalDataAlat, 0, ',', '.') ?>
+                        data
+                    </div>
+
+                    <div class="pagination-links">
+
+                        <?php
+                        $queryAwal = $queryPagination !== ''
+                            ? $queryPagination . '&'
+                            : '';
+                        ?>
+
+                        <?php if ($halamanAktif > 1): ?>
+                            <a href="alat.php?<?= e($queryAwal) ?>halaman=<?= $halamanAktif - 1 ?>"
+                               aria-label="Halaman sebelumnya">
+                                <i data-lucide="chevron-left" size="15"></i>
+                            </a>
+                        <?php else: ?>
+                            <span class="disabled">
+                                <i data-lucide="chevron-left" size="15"></i>
+                            </span>
+                        <?php endif; ?>
+
+                        <?php
+                        $mulaiHalaman = max(1, $halamanAktif - 2);
+                        $akhirHalaman = min($totalHalaman, $halamanAktif + 2);
+                        ?>
+
+                        <?php if ($mulaiHalaman > 1): ?>
+                            <a href="alat.php?<?= e($queryAwal) ?>halaman=1">1</a>
+                            <?php if ($mulaiHalaman > 2): ?>
+                                <span class="disabled">...</span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
+                        <?php for ($i = $mulaiHalaman; $i <= $akhirHalaman; $i++): ?>
+                            <?php if ($i === $halamanAktif): ?>
+                                <span class="active"><?= $i ?></span>
+                            <?php else: ?>
+                                <a href="alat.php?<?= e($queryAwal) ?>halaman=<?= $i ?>">
+                                    <?= $i ?>
+                                </a>
+                            <?php endif; ?>
+                        <?php endfor; ?>
+
+                        <?php if ($akhirHalaman < $totalHalaman): ?>
+                            <?php if ($akhirHalaman < $totalHalaman - 1): ?>
+                                <span class="disabled">...</span>
+                            <?php endif; ?>
+                            <a href="alat.php?<?= e($queryAwal) ?>halaman=<?= $totalHalaman ?>">
+                                <?= $totalHalaman ?>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if ($halamanAktif < $totalHalaman): ?>
+                            <a href="alat.php?<?= e($queryAwal) ?>halaman=<?= $halamanAktif + 1 ?>"
+                               aria-label="Halaman berikutnya">
+                                <i data-lucide="chevron-right" size="15"></i>
+                            </a>
+                        <?php else: ?>
+                            <span class="disabled">
+                                <i data-lucide="chevron-right" size="15"></i>
+                            </span>
+                        <?php endif; ?>
+
+                    </div>
+                </div>
+            <?php endif; ?>
 
         </div>
 

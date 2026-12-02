@@ -52,6 +52,11 @@ $menuItems = [
         'icon' => 'package-check'
     ],
     [
+        'title' => 'Denda',
+        'url' => 'denda.php',
+        'icon' => 'wallet'
+    ],
+    [
         'title' => 'Cetak Struk',
         'url' => 'cetak_struk.php',
         'icon' => 'receipt'
@@ -63,6 +68,14 @@ $menuItems = [
         'icon' => 'history',
         'group' => 'LAINNYA'
     ],
+
+    [
+    'title' => 'Backup & Restore',
+    'url' => 'backup_restore.php',
+    'icon' => 'database',
+    'group' => 'SISTEM'
+],
+
 ];
 
 ?>
@@ -88,8 +101,6 @@ $menuItems = [
         overflow-y: auto;
         font-family: 'DM Sans', 'Segoe UI', sans-serif;
     }
-
-    /* BRAND */
 
     .sidebar-brand {
         display: flex;
@@ -131,8 +142,6 @@ $menuItems = [
         margin-top: 5px;
     }
 
-    /* LABEL MENU */
-
     .sidebar-label {
         font-size: 10px;
         font-weight: 700;
@@ -141,8 +150,6 @@ $menuItems = [
         padding: 0 12px;
         margin: 0 0 12px;
     }
-
-    /* MENU */
 
     .sidebar-menu {
         display: flex;
@@ -181,8 +188,6 @@ $menuItems = [
         font-weight: 700;
         box-shadow: 0 5px 15px rgba(0,0,0,.12);
     }
-
-    /* USER */
 
     .sidebar-bottom {
         margin-top: auto;
@@ -228,8 +233,6 @@ $menuItems = [
         margin-top: 4px;
     }
 
-    /* LOGOUT */
-
     .sidebar-logout {
         display: flex;
         align-items: center;
@@ -253,8 +256,6 @@ $menuItems = [
         height: 18px;
     }
 
-    /* SCROLLBAR */
-
     .admin-sidebar::-webkit-scrollbar {
         width: 5px;
     }
@@ -264,8 +265,6 @@ $menuItems = [
         border-radius: 10px;
     }
 
-    /* RESPONSIVE */
-
     @media(max-width:768px) {
         .admin-sidebar {
             width: 220px;
@@ -273,108 +272,64 @@ $menuItems = [
     }
 </style>
 
-
 <aside class="admin-sidebar">
 
-    <!-- BRAND -->
     <div class="sidebar-brand">
-
         <div class="brand-logo">
             <i data-lucide="flask-conical"></i>
         </div>
 
         <div>
-            <div class="brand-name">
-                LABORATORY
-            </div>
-
-            <div class="brand-subtitle">
-                EQUIPMENT SYSTEM
-            </div>
+            <div class="brand-name">LABORATORY</div>
+            <div class="brand-subtitle">EQUIPMENT SYSTEM</div>
         </div>
-
     </div>
 
-
-    <!-- MENU -->
     <nav class="sidebar-menu">
 
         <?php foreach ($menuItems as $menu): ?>
 
             <?php if (isset($menu['group'])): ?>
-
-                <div
-                    class="sidebar-label"
-                    style="margin-top: 20px;"
-                >
+                <div class="sidebar-label" style="margin-top:20px;">
                     <?= htmlspecialchars($menu['group']) ?>
                 </div>
-
             <?php endif; ?>
-
 
             <a
                 href="<?= htmlspecialchars($menu['url']) ?>"
                 class="<?= $currentPage === $menu['url'] ? 'active' : '' ?>"
             >
-
                 <i data-lucide="<?= htmlspecialchars($menu['icon']) ?>"></i>
-
-                <span>
-                    <?= htmlspecialchars($menu['title']) ?>
-                </span>
-
+                <span><?= htmlspecialchars($menu['title']) ?></span>
             </a>
 
         <?php endforeach; ?>
 
     </nav>
 
-
-    <!-- USER PROFILE -->
     <div class="sidebar-bottom">
 
         <div class="sidebar-user">
-
             <div class="user-avatar">
                 <i data-lucide="user-round"></i>
             </div>
 
             <div class="user-info">
-
                 <strong>
-                    <?= htmlspecialchars(
-                        $_SESSION['nama_lengkap'] ?? 'Administrator'
-                    ) ?>
+                    <?= htmlspecialchars($_SESSION['nama_lengkap'] ?? 'Administrator') ?>
                 </strong>
-
-                <span>
-                    Administrator
-                </span>
-
+                <span>Administrator</span>
             </div>
-
         </div>
 
-
-        <!-- LOGOUT -->
-        <a
-            href="../auth/logout.php"
-            class="sidebar-logout"
-        >
-
+        <a href="../auth/logout.php" class="sidebar-logout">
             <i data-lucide="log-out"></i>
-
-            <span>
-                Keluar dari Sistem
-            </span>
-
+            <span>Keluar dari Sistem</span>
         </a>
 
     </div>
 
 </aside>
-
 
 <script>
     if (typeof lucide !== 'undefined') {

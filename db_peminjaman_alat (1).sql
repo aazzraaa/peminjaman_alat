@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 30, 2026 at 05:11 AM
+-- Generation Time: Dec 02, 2026 at 07:54 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -230,15 +230,16 @@ CREATE TABLE `alat` (
 --
 
 INSERT INTO `alat` (`id_alat`, `id_kategori`, `kode_alat`, `barcode`, `nama_alat`, `stok`, `kondisi`, `keterangan`) VALUES
-(1, 1, 'ALT-001', 'ALT-001', 'Laptop Praktik', 10, 'baik', NULL),
+(1, 1, 'ALT-001', 'ALT-001', 'Laptop Praktik', 11, 'baik', NULL),
 (2, 1, 'ALT-002', 'ALT-002', 'Mouse USB', 15, 'baik', NULL),
 (3, 2, 'ALT-003', 'ALT-003', 'Router MikroTik', 3, 'baik', NULL),
 (4, 2, 'ALT-004', 'ALT-004', 'Switch 8 Port', 6, 'baik', NULL),
-(5, 2, 'ALT-005', 'ALT-005', 'Crimping Tool', 6, 'baik', NULL),
+(5, 2, 'ALT-005', 'ALT-005', 'Crimping Tool', 7, 'baik', NULL),
 (6, 3, 'ALT-006', 'ALT-006', 'Multimeter Digital', 6, 'baik', NULL),
 (7, 3, 'ALT-007', 'ALT-007', 'Solder Set', 5, 'rusak ringan', NULL),
 (8, 4, 'ALT-008', 'ALT-008', 'Proyektor', 3, 'baik', NULL),
-(9, 1, 'ALT-009', 'ALT-009', 'Keyboard USB', 12, 'baik', 'Keyboard untuk praktik komputer');
+(9, 1, 'ALT-009', 'ALT-009', 'Keyboard USB', 12, 'baik', 'Keyboard untuk praktik komputer'),
+(10, 4, 'ALT-261202-2217', '8994457494272', 'KARTU', 1, 'baik', 'DSDSD');
 
 --
 -- Triggers `alat`
@@ -260,6 +261,109 @@ CREATE TRIGGER `trg_alat_bu_cek_stok` BEFORE UPDATE ON `alat` FOR EACH ROW BEGIN
 END
 $$
 DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `denda`
+--
+
+CREATE TABLE `denda` (
+  `id_denda` int(11) NOT NULL,
+  `id_pengembalian` int(11) NOT NULL,
+  `id_jenis_denda` int(11) NOT NULL,
+  `jumlah` int(11) NOT NULL DEFAULT 1,
+  `nominal_satuan` decimal(12,2) NOT NULL,
+  `subtotal` decimal(12,2) NOT NULL,
+  `keterangan` varchar(255) DEFAULT NULL,
+  `status_pembayaran` enum('belum_bayar','lunas') NOT NULL DEFAULT 'belum_bayar',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `detail_peminjaman`
+--
+
+CREATE TABLE `detail_peminjaman` (
+  `id_detail` int(11) NOT NULL,
+  `id_peminjaman` int(11) NOT NULL,
+  `id_alat` int(11) NOT NULL,
+  `jumlah` int(11) NOT NULL DEFAULT 1,
+  `jumlah_kembali` int(11) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `detail_peminjaman`
+--
+
+INSERT INTO `detail_peminjaman` (`id_detail`, `id_peminjaman`, `id_alat`, `jumlah`, `jumlah_kembali`) VALUES
+(1, 1, 3, 2, 2),
+(2, 2, 8, 5, 0),
+(3, 3, 1, 1, 1),
+(4, 4, 2, 1, 0),
+(5, 5, 4, 1, 0),
+(6, 6, 1, 1, 1),
+(8, 7, 5, 1, 1),
+(9, 7, 10, 1, 1),
+(10, 7, 9, 1, 1),
+(11, 8, 6, 1, 1),
+(12, 9, 9, 1, 0),
+(13, 9, 10, 1, 0),
+(14, 10, 2, 1, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `detail_pengembalian`
+--
+
+CREATE TABLE `detail_pengembalian` (
+  `id_detail_pengembalian` int(11) NOT NULL,
+  `id_pengembalian` int(11) NOT NULL,
+  `id_detail` int(11) NOT NULL,
+  `jumlah_kembali` int(11) NOT NULL DEFAULT 0,
+  `kondisi` enum('baik','rusak ringan','rusak berat','hilang') NOT NULL DEFAULT 'baik',
+  `catatan` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `detail_pengembalian`
+--
+
+INSERT INTO `detail_pengembalian` (`id_detail_pengembalian`, `id_pengembalian`, `id_detail`, `jumlah_kembali`, `kondisi`, `catatan`) VALUES
+(1, 1, 1, 2, 'baik', NULL),
+(2, 2, 3, 1, 'baik', ''),
+(10, 8, 8, 1, 'baik', ''),
+(11, 8, 10, 1, 'baik', ''),
+(12, 8, 9, 1, 'baik', ''),
+(14, 10, 6, 1, 'baik', ''),
+(15, 11, 11, 1, 'baik', '');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `jenis_denda`
+--
+
+CREATE TABLE `jenis_denda` (
+  `id_jenis_denda` int(11) NOT NULL,
+  `nama_denda` varchar(100) NOT NULL,
+  `kategori` enum('terlambat','kerusakan','kehilangan') NOT NULL,
+  `nominal` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `satuan` enum('per_hari','per_unit','tetap') NOT NULL,
+  `deskripsi` varchar(255) DEFAULT NULL,
+  `status` enum('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `jenis_denda`
+--
+
+INSERT INTO `jenis_denda` (`id_jenis_denda`, `nama_denda`, `kategori`, `nominal`, `satuan`, `deskripsi`, `status`, `created_at`) VALUES
+(1, 'keterlambatan', 'terlambat', 5000.00, 'per_unit', 'membayar 5k jika telat mengembalikan', 'aktif', '2026-12-02 01:48:59');
 
 -- --------------------------------------------------------
 
@@ -302,7 +406,23 @@ CREATE TABLE `log_aktivitas` (
 --
 
 INSERT INTO `log_aktivitas` (`id_log`, `id_user`, `aktivitas`, `keterangan`, `waktu`) VALUES
-(1, 4, 'PENGAJUAN PEMINJAMAN', 'Pengajuan peminjaman ID 6, jumlah 1', '2026-11-30 03:03:55');
+(1, 4, 'PENGAJUAN PEMINJAMAN', 'Pengajuan peminjaman ID 6, jumlah 1', '2026-11-30 03:03:55'),
+(2, 3, 'STATUS DISETUJUI', 'Status peminjaman ID 3 berubah dari menunggu menjadi disetujui', '2026-12-02 01:38:36'),
+(3, 5, 'STATUS DISETUJUI', 'Status peminjaman ID 6 berubah dari menunggu menjadi disetujui', '2026-12-02 02:29:20'),
+(4, 5, 'Menyetujui Peminjaman', 'Petugas menyetujui pengajuan peminjaman #6', '2026-12-02 02:29:20'),
+(5, 6, 'PENGAJUAN PEMINJAMAN', 'Pengajuan peminjaman ID 7, jumlah 1', '2026-12-02 03:38:47'),
+(6, 6, 'Mengajukan peminjaman', 'Mengajukan 3 unit alat dengan ID peminjaman #7.', '2026-12-02 03:38:47'),
+(7, 3, 'STATUS DISETUJUI', 'Status peminjaman ID 7 berubah dari menunggu menjadi disetujui', '2026-12-02 03:47:58'),
+(8, 3, 'STATUS DIKEMBALIKAN', 'Status peminjaman ID 3 berubah dari disetujui menjadi dikembalikan', '2026-12-02 04:01:00'),
+(14, 3, 'STATUS DIKEMBALIKAN', 'Status peminjaman ID 7 berubah dari disetujui menjadi dikembalikan', '2026-12-02 04:36:07'),
+(16, 5, 'STATUS DIKEMBALIKAN', 'Status peminjaman ID 6 berubah dari disetujui menjadi dikembalikan', '2026-12-02 04:42:13'),
+(17, 5, 'Memproses Pengembalian', 'Petugas memproses pengembalian peminjaman #6. Total denda: Rp 0', '2026-12-02 04:42:13'),
+(18, 6, 'PENGAJUAN PEMINJAMAN', 'Pengajuan peminjaman ID 8, jumlah 1', '2026-12-02 04:43:36'),
+(19, 6, 'Mengajukan peminjaman', 'Mengajukan 1 unit alat dengan ID peminjaman #8.', '2026-12-02 04:43:36'),
+(20, 3, 'STATUS DISETUJUI', 'Status peminjaman ID 8 berubah dari menunggu menjadi disetujui', '2026-12-02 04:44:35'),
+(21, 3, 'STATUS DIKEMBALIKAN', 'Status peminjaman ID 8 berubah dari disetujui menjadi dikembalikan', '2026-12-02 04:44:50'),
+(22, 6, 'PENGAJUAN PEMINJAMAN', 'Pengajuan peminjaman ID 9, jumlah 1', '2026-12-02 05:32:43'),
+(23, 4, 'PENGAJUAN PEMINJAMAN', 'Pengajuan peminjaman ID 10, jumlah 1', '2026-12-02 05:33:09');
 
 -- --------------------------------------------------------
 
@@ -330,10 +450,14 @@ CREATE TABLE `peminjaman` (
 INSERT INTO `peminjaman` (`id_peminjaman`, `id_user`, `id_alat`, `id_petugas`, `jumlah`, `tgl_pengajuan`, `tgl_pinjam`, `tgl_kembali_rencana`, `status`, `catatan`) VALUES
 (1, 4, 3, 2, 2, '2026-11-30 09:36:46', '2026-11-30', '2026-12-02', 'disetujui', NULL),
 (2, 3, 8, 2, 5, '2026-11-30 09:54:25', '2026-11-30', '2026-12-02', 'ditolak', 'Stok tidak mencukupi'),
-(3, 3, 1, NULL, 1, '2026-11-30 09:55:44', '2026-11-30', '2026-12-03', 'menunggu', NULL),
+(3, 3, 1, 3, 1, '2026-11-30 09:55:44', '2026-11-30', '2026-12-03', 'dikembalikan', NULL),
 (4, 3, 2, NULL, 1, '2026-11-30 09:55:44', '2026-11-30', '2026-12-03', 'menunggu', NULL),
 (5, 3, 4, NULL, 1, '2026-11-30 09:55:44', '2026-11-30', '2026-12-03', 'menunggu', NULL),
-(6, 4, 1, NULL, 1, '2026-11-30 10:03:55', '2026-11-30', '2026-12-03', 'menunggu', NULL);
+(6, 4, 1, 5, 1, '2026-11-30 10:03:55', '2026-11-30', '2026-12-03', 'dikembalikan', NULL),
+(7, 6, 5, 3, 1, '2026-12-02 10:38:47', '2026-12-02', '2026-12-03', 'dikembalikan', 'aku izin pinjam yaaa kakak'),
+(8, 6, 6, 3, 1, '2026-12-02 11:43:36', '2026-12-02', '2026-12-02', 'dikembalikan', 'pinjam duluu'),
+(9, 6, 9, NULL, 1, '2026-12-02 12:32:43', '2026-12-02', '2026-12-02', 'menunggu', 'pinjam'),
+(10, 4, 2, NULL, 1, '2026-12-02 12:33:09', '2026-12-02', '2026-12-02', 'menunggu', 'dfgsdhgvsdj');
 
 --
 -- Triggers `peminjaman`
@@ -405,31 +529,11 @@ CREATE TABLE `pengembalian` (
 --
 
 INSERT INTO `pengembalian` (`id_pengembalian`, `id_peminjaman`, `id_petugas`, `tgl_kembali`, `kondisi_kembali`, `hari_terlambat`, `denda`, `catatan`) VALUES
-(1, 1, 2, '2026-12-06', 'baik', 4, 16000.00, NULL);
-
---
--- Triggers `pengembalian`
---
-DELIMITER $$
-CREATE TRIGGER `trg_pengembalian_ai` AFTER INSERT ON `pengembalian` FOR EACH ROW BEGIN
-    DECLARE v_id_alat INT;
-    DECLARE v_jumlah INT;
-
-    SELECT id_alat, jumlah
-    INTO v_id_alat, v_jumlah
-    FROM peminjaman
-    WHERE id_peminjaman = NEW.id_peminjaman;
-
-    UPDATE alat
-    SET stok = stok + v_jumlah
-    WHERE id_alat = v_id_alat;
-
-    UPDATE peminjaman
-    SET status = 'dikembalikan'
-    WHERE id_peminjaman = NEW.id_peminjaman;
-END
-$$
-DELIMITER ;
+(1, 1, 2, '2026-12-06', 'baik', 4, 16000.00, NULL),
+(2, 3, 3, '2026-12-02', 'baik', 0, 0.00, ''),
+(8, 7, 3, '2026-12-02', 'baik', 0, 0.00, ''),
+(10, 6, 5, '2026-12-02', 'baik', 0, 0.00, ''),
+(11, 8, 3, '2026-12-02', 'baik', 0, 0.00, '');
 
 -- --------------------------------------------------------
 
@@ -444,7 +548,7 @@ CREATE TABLE `users` (
   `password` varchar(255) NOT NULL,
   `role` enum('admin','petugas','peminjam') NOT NULL DEFAULT 'peminjam',
   `no_telp` varchar(15) DEFAULT NULL,
-  `status` enum('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+  `status` enum('aktif','nonaktif','menunggu','ditolak') NOT NULL DEFAULT 'aktif',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -453,10 +557,11 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id_user`, `nama_lengkap`, `username`, `password`, `role`, `no_telp`, `status`, `created_at`) VALUES
-(1, 'Administrator', 'admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', '081200000001', 'aktif', '2026-11-30 02:14:31'),
-(2, 'Budi Petugas', 'petugas1', '2dad904f71aa0dcf6ea1addaa084a5865ffe448e4d3f900668e1cc7e7b6153d7', 'petugas', '081200000002', 'aktif', '2026-11-30 02:14:31'),
-(3, 'Siti Aminah', 'siswa1', 'ca82d8a67832679fdc39c9156f087e31236b833ee7371eb3d6e081aeb90016c9', 'peminjam', '081200000003', 'aktif', '2026-11-30 02:14:31'),
-(4, 'Andi Pratama', 'siswa2', 'ca82d8a67832679fdc39c9156f087e31236b833ee7371eb3d6e081aeb90016c9', 'peminjam', '081200000004', 'aktif', '2026-11-30 02:14:31');
+(2, 'Budi Petugas', 'petugas1', '$2y$10$FRByeSjfzVXyoY1MPpRJueEbLW5PfdZ84Rjbl10YW2W2mjKaNiJT2', 'petugas', '081200000002', 'aktif', '2026-11-30 02:14:31'),
+(3, 'reze', 'admin', '$2y$10$9OkIA/thoJ.zpcEg.aHYCO8dFC3OBBqRhYjoUxhMxwOMDlu0z7ykK', 'admin', '081200000003', 'aktif', '2026-11-30 02:14:31'),
+(4, 'Andi Pratama', 'siswa2', '$2y$10$DVIzyQW5.ZSMyZJHsuCWwOvt9PQsq4jDpZP5jPoWSEM.nr.Qi68N2', 'peminjam', '081200000004', 'aktif', '2026-11-30 02:14:31'),
+(5, 'lila', 'lila', '$2y$10$iSB9BRzL9fm4GTeWGz9QRurwC6O9cyP.SyzTS6NF73ybU9CmQ4lJO', 'petugas', '086563456364', 'aktif', '2026-11-30 06:18:03'),
+(6, 'budi', 'budi', '$2y$10$ObLpzBbx4NoA7qR3VXLZOOLBi4JMlglWvACe844SoyD4z7eBS6wbS', 'peminjam', '0839748472356', 'aktif', '2026-12-02 03:20:23');
 
 -- --------------------------------------------------------
 
@@ -498,6 +603,36 @@ ALTER TABLE `alat`
   ADD UNIQUE KEY `uq_alat_barcode` (`barcode`),
   ADD KEY `fk_alat_kategori` (`id_kategori`),
   ADD KEY `idx_alat_nama` (`nama_alat`);
+
+--
+-- Indexes for table `denda`
+--
+ALTER TABLE `denda`
+  ADD PRIMARY KEY (`id_denda`),
+  ADD KEY `fk_denda_pengembalian` (`id_pengembalian`),
+  ADD KEY `fk_denda_jenis` (`id_jenis_denda`);
+
+--
+-- Indexes for table `detail_peminjaman`
+--
+ALTER TABLE `detail_peminjaman`
+  ADD PRIMARY KEY (`id_detail`),
+  ADD UNIQUE KEY `unik_alat_transaksi` (`id_peminjaman`,`id_alat`),
+  ADD KEY `fk_detail_peminjaman_alat` (`id_alat`);
+
+--
+-- Indexes for table `detail_pengembalian`
+--
+ALTER TABLE `detail_pengembalian`
+  ADD PRIMARY KEY (`id_detail_pengembalian`),
+  ADD KEY `fk_detail_kembali_transaksi` (`id_pengembalian`),
+  ADD KEY `fk_detail_kembali_barang` (`id_detail`);
+
+--
+-- Indexes for table `jenis_denda`
+--
+ALTER TABLE `jenis_denda`
+  ADD PRIMARY KEY (`id_jenis_denda`);
 
 --
 -- Indexes for table `kategori`
@@ -547,7 +682,31 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `alat`
 --
 ALTER TABLE `alat`
-  MODIFY `id_alat` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id_alat` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+
+--
+-- AUTO_INCREMENT for table `denda`
+--
+ALTER TABLE `denda`
+  MODIFY `id_denda` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `detail_peminjaman`
+--
+ALTER TABLE `detail_peminjaman`
+  MODIFY `id_detail` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
+-- AUTO_INCREMENT for table `detail_pengembalian`
+--
+ALTER TABLE `detail_pengembalian`
+  MODIFY `id_detail_pengembalian` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+
+--
+-- AUTO_INCREMENT for table `jenis_denda`
+--
+ALTER TABLE `jenis_denda`
+  MODIFY `id_jenis_denda` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `kategori`
@@ -559,7 +718,7 @@ ALTER TABLE `kategori`
 -- AUTO_INCREMENT for table `log_aktivitas`
 --
 ALTER TABLE `log_aktivitas`
-  MODIFY `id_log` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id_log` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=24;
 
 --
 -- AUTO_INCREMENT for table `peminjaman`
@@ -571,13 +730,13 @@ ALTER TABLE `peminjaman`
 -- AUTO_INCREMENT for table `pengembalian`
 --
 ALTER TABLE `pengembalian`
-  MODIFY `id_pengembalian` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id_pengembalian` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id_user` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id_user` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- Constraints for dumped tables
@@ -588,6 +747,27 @@ ALTER TABLE `users`
 --
 ALTER TABLE `alat`
   ADD CONSTRAINT `fk_alat_kategori` FOREIGN KEY (`id_kategori`) REFERENCES `kategori` (`id_kategori`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `denda`
+--
+ALTER TABLE `denda`
+  ADD CONSTRAINT `fk_denda_jenis` FOREIGN KEY (`id_jenis_denda`) REFERENCES `jenis_denda` (`id_jenis_denda`),
+  ADD CONSTRAINT `fk_denda_pengembalian` FOREIGN KEY (`id_pengembalian`) REFERENCES `pengembalian` (`id_pengembalian`);
+
+--
+-- Constraints for table `detail_peminjaman`
+--
+ALTER TABLE `detail_peminjaman`
+  ADD CONSTRAINT `fk_detail_peminjaman_alat` FOREIGN KEY (`id_alat`) REFERENCES `alat` (`id_alat`),
+  ADD CONSTRAINT `fk_detail_peminjaman_transaksi` FOREIGN KEY (`id_peminjaman`) REFERENCES `peminjaman` (`id_peminjaman`);
+
+--
+-- Constraints for table `detail_pengembalian`
+--
+ALTER TABLE `detail_pengembalian`
+  ADD CONSTRAINT `fk_detail_kembali_barang` FOREIGN KEY (`id_detail`) REFERENCES `detail_peminjaman` (`id_detail`),
+  ADD CONSTRAINT `fk_detail_kembali_transaksi` FOREIGN KEY (`id_pengembalian`) REFERENCES `pengembalian` (`id_pengembalian`);
 
 --
 -- Constraints for table `log_aktivitas`

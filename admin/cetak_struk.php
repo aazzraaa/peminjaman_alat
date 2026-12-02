@@ -446,13 +446,21 @@ $namaAdmin = $_SESSION['nama_lengkap'] ?? 'Administrator';
         }
 
         @media print {
+            /* Kertas thermal kecil 58 mm */
             @page {
-                size: A4;
-                margin: 15mm;
+                size: 58mm auto;
+                margin: 2mm;
             }
 
+            html,
             body {
-                background: white;
+                width: 54mm !important;
+                min-width: 54mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                color: #000 !important;
+                font-family: Arial, sans-serif !important;
             }
 
             .admin-sidebar,
@@ -463,22 +471,147 @@ $namaAdmin = $_SESSION['nama_lengkap'] ?? 'Administrator';
             }
 
             .main-content {
+                width: 54mm !important;
+                max-width: 54mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                min-height: auto;
+                min-height: 0 !important;
             }
 
             .content-card {
-                padding: 0;
-                border: none;
-                box-shadow: none;
+                width: 54mm !important;
+                max-width: 54mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background: #fff !important;
             }
 
             .receipt {
-                max-width: 100%;
-                border: none;
-                border-radius: 0;
-                padding: 10px;
+                width: 54mm !important;
+                max-width: 54mm !important;
+                margin: 0 !important;
+                padding: 1mm !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background: #fff !important;
+                color: #000 !important;
+                font-size: 8px !important;
+                line-height: 1.3 !important;
+                overflow: visible !important;
+            }
+
+            .receipt-header {
+                padding-bottom: 7px !important;
+                border-bottom: 1px dashed #555 !important;
+            }
+
+            .receipt-logo {
+                width: 25px !important;
+                height: 25px !important;
+                margin: 0 auto 5px !important;
+                border-radius: 5px !important;
+                background: #fff !important;
+                color: #000 !important;
+                border: 1px solid #555 !important;
+            }
+
+            .receipt-logo i {
+                width: 14px !important;
+                height: 14px !important;
+            }
+
+            .receipt-header h2 {
+                font-family: Arial, sans-serif !important;
+                font-size: 13px !important;
+                color: #000 !important;
+            }
+
+            .receipt-header p {
+                margin-top: 3px !important;
+                font-size: 6px !important;
+                letter-spacing: 1px !important;
+                color: #222 !important;
+            }
+
+            .receipt-title {
+                margin: 9px 0 !important;
+            }
+
+            .receipt-title h3 {
+                margin-bottom: 3px !important;
+                font-size: 9px !important;
+                letter-spacing: .3px !important;
+                color: #000 !important;
+            }
+
+            .receipt-title span {
+                font-size: 7px !important;
+                color: #222 !important;
+                overflow-wrap: anywhere;
+            }
+
+            .section-title {
+                margin: 11px 0 3px !important;
+                padding-top: 4px !important;
+                border-top: 1px dashed #999;
+                font-size: 7px !important;
+                letter-spacing: .3px !important;
+                color: #000 !important;
+            }
+
+            .receipt-info {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: flex-start !important;
+                gap: 5px !important;
+                padding: 3px 0 !important;
+                border-bottom: 1px dotted #ddd !important;
+                font-size: 7.5px !important;
+                line-height: 1.25 !important;
+                color: #000 !important;
+                break-inside: avoid;
+            }
+
+            .receipt-info span:first-child {
+                flex: 0 0 42% !important;
+                color: #222 !important;
+            }
+
+            .receipt-info strong {
+                flex: 1 1 auto !important;
+                max-width: 58% !important;
+                text-align: right !important;
+                overflow-wrap: anywhere !important;
+                color: #000 !important;
+            }
+
+            .receipt-note {
+                margin-top: 6px !important;
+                padding: 5px !important;
+                border: 1px solid #ddd !important;
+                border-radius: 0 !important;
+                background: #fff !important;
+                color: #000 !important;
+                font-size: 7px !important;
+                overflow-wrap: anywhere !important;
+            }
+
+            .receipt-footer {
+                margin-top: 10px !important;
+                padding-top: 7px !important;
+                border-top: 1px dashed #555 !important;
+                font-size: 7px !important;
+                line-height: 1.45 !important;
+                color: #000 !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
         }
     </style>

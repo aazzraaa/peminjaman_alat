@@ -207,9 +207,41 @@ $totalKategoriTerpakai = hitungData($conn, "
     FROM alat
 ");
 
-// Pencarian
+// Pencarian dan pagination
 $keyword = trim($_GET['cari'] ?? '');
 
+$batas = 8;
+$halamanAktif = max(1, (int)($_GET['halaman'] ?? 1));
+
+// Hitung total kategori sesuai pencarian
+if ($keyword !== '') {
+    $pencarian = "%{$keyword}%";
+
+    $stmtCount = mysqli_prepare(
+        $conn,
+        "SELECT COUNT(*) AS total
+         FROM kategori
+         WHERE nama_kategori LIKE ?"
+    );
+    mysqli_stmt_bind_param($stmtCount, "s", $pencarian);
+} else {
+    $stmtCount = mysqli_prepare(
+        $conn,
+        "SELECT COUNT(*) AS total FROM kategori"
+    );
+}
+
+mysqli_stmt_execute($stmtCount);
+$hasilCount = mysqli_stmt_get_result($stmtCount);
+$dataCount = mysqli_fetch_assoc($hasilCount);
+$totalKategoriTampil = (int)($dataCount['total'] ?? 0);
+mysqli_stmt_close($stmtCount);
+
+$totalHalaman = max(1, (int)ceil($totalKategoriTampil / $batas));
+$halamanAktif = min($halamanAktif, $totalHalaman);
+$offset = ($halamanAktif - 1) * $batas;
+
+// Ambil data kategori sesuai halaman
 if ($keyword !== '') {
     $stmt = mysqli_prepare(
         $conn,
@@ -219,13 +251,11 @@ if ($keyword !== '') {
          LEFT JOIN alat a ON k.id_kategori = a.id_kategori
          WHERE k.nama_kategori LIKE ?
          GROUP BY k.id_kategori, k.nama_kategori, k.deskripsi
-         ORDER BY k.id_kategori DESC"
+         ORDER BY k.id_kategori DESC
+         LIMIT ? OFFSET ?"
     );
 
-    $pencarian = "%{$keyword}%";
-    mysqli_stmt_bind_param($stmt, "s", $pencarian);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_bind_param($stmt, "sii", $pencarian, $batas, $offset);
 } else {
     $stmt = mysqli_prepare(
         $conn,
@@ -234,12 +264,15 @@ if ($keyword !== '') {
          FROM kategori k
          LEFT JOIN alat a ON k.id_kategori = a.id_kategori
          GROUP BY k.id_kategori, k.nama_kategori, k.deskripsi
-         ORDER BY k.id_kategori DESC"
+         ORDER BY k.id_kategori DESC
+         LIMIT ? OFFSET ?"
     );
 
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_bind_param($stmt, "ii", $batas, $offset);
 }
+
+mysqli_stmt_execute($stmt);
+$result = mysqli_stmt_get_result($stmt);
 
 $kategoriEdit = null;
 
@@ -606,6 +639,69 @@ if (isset($_GET['edit'])) {
             margin: 0 auto 12px;
         }
 
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            padding-top: 17px;
+            border-top: 1px solid #f0e9e1;
+        }
+
+        .pagination-info {
+            color: #9b8878;
+            font-size: 11px;
+        }
+
+        .pagination-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .page-link {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e8ddd2;
+            border-radius: 8px;
+            background: #fffefa;
+            color: #76513c;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: .2s;
+        }
+
+        .page-link:hover {
+            background: #f0e3d7;
+            border-color: #d8c4b2;
+        }
+
+        .page-link.active {
+            background: #76513c;
+            border-color: #76513c;
+            color: #fff;
+        }
+
+        .page-link.disabled {
+            opacity: .4;
+            pointer-events: none;
+        }
+
+        .page-ellipsis {
+            color: #a18b7a;
+            padding: 0 3px;
+            font-size: 12px;
+        }
+
         @media(max-width: 1150px) {
             .content-grid {
                 grid-template-columns: 1fr;
@@ -745,7 +841,7 @@ if (isset($_GET['edit'])) {
 
             <div class="table-heading">
                 <h3>Daftar Kategori</h3>
-                <span><?= mysqli_num_rows($result) ?> data ditemukan</span>
+                <span><?= $totalKategoriTampil ?> data ditemukan</span>
             </div>
 
             <form method="GET" class="search-form">
@@ -860,6 +956,82 @@ if (isset($_GET['edit'])) {
                     </tbody>
                 </table>
             </div>
+
+            <?php if ($totalHalaman > 1): ?>
+                <?php
+                    $queryPagination = [];
+                    if ($keyword !== '') {
+                        $queryPagination['cari'] = $keyword;
+                    }
+                ?>
+                <div class="pagination">
+                    <div class="pagination-info">
+                        Menampilkan
+                        <?= $totalKategoriTampil > 0 ? $offset + 1 : 0 ?>
+                        -
+                        <?= min($offset + $batas, $totalKategoriTampil) ?>
+                        dari <?= $totalKategoriTampil ?> kategori
+                    </div>
+
+                    <div class="pagination-links">
+                        <?php
+                            $queryPagination['halaman'] = max(1, $halamanAktif - 1);
+                            $urlSebelumnya = 'kategori.php?' . http_build_query($queryPagination);
+                        ?>
+                        <a href="<?= e($urlSebelumnya) ?>"
+                           class="page-link <?= $halamanAktif <= 1 ? 'disabled' : '' ?>"
+                           aria-label="Halaman sebelumnya">
+                            <i data-lucide="chevron-left"></i>
+                        </a>
+
+                        <?php
+                            $mulai = max(1, $halamanAktif - 2);
+                            $akhir = min($totalHalaman, $halamanAktif + 2);
+
+                            if ($mulai > 1):
+                        ?>
+                            <?php
+                                $queryPagination['halaman'] = 1;
+                            ?>
+                            <a class="page-link" href="kategori.php?<?= e(http_build_query($queryPagination)) ?>">1</a>
+                            <?php if ($mulai > 2): ?>
+                                <span class="page-ellipsis">...</span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
+                        <?php for ($i = $mulai; $i <= $akhir; $i++): ?>
+                            <?php $queryPagination['halaman'] = $i; ?>
+                            <a
+                                href="kategori.php?<?= e(http_build_query($queryPagination)) ?>"
+                                class="page-link <?= $i === $halamanAktif ? 'active' : '' ?>"
+                                <?= $i === $halamanAktif ? 'aria-current="page"' : '' ?>
+                            >
+                                <?= $i ?>
+                            </a>
+                        <?php endfor; ?>
+
+                        <?php if ($akhir < $totalHalaman): ?>
+                            <?php if ($akhir < $totalHalaman - 1): ?>
+                                <span class="page-ellipsis">...</span>
+                            <?php endif; ?>
+                            <?php $queryPagination['halaman'] = $totalHalaman; ?>
+                            <a class="page-link" href="kategori.php?<?= e(http_build_query($queryPagination)) ?>">
+                                <?= $totalHalaman ?>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php
+                            $queryPagination['halaman'] = min($totalHalaman, $halamanAktif + 1);
+                            $urlBerikutnya = 'kategori.php?' . http_build_query($queryPagination);
+                        ?>
+                        <a href="<?= e($urlBerikutnya) ?>"
+                           class="page-link <?= $halamanAktif >= $totalHalaman ? 'disabled' : '' ?>"
+                           aria-label="Halaman berikutnya">
+                            <i data-lucide="chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+            <?php endif; ?>
 
         </div>
 
